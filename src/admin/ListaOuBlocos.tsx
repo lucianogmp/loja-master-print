@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { LayoutGrid, List } from 'lucide-react'
+import { LayoutGrid, List, Search } from 'lucide-react'
+import { casaBusca } from '../lib/buscaProdutos'
 
 // Alternância lista/blocos das telas de administração. A escolha fica lembrada neste navegador.
 export type Visao = 'lista' | 'blocos'
@@ -56,11 +57,28 @@ export default function ListaOuBlocos({
   editor: (id: string) => ReactNode
   acoes?: (id: string) => ReactNode
 }) {
+  // Pesquisa por nome: qualquer parte, qualquer ordem, sem acento/caixa ("4x1 cartão" acha "Cartão de visita 4x1")
+  const [busca, setBusca] = useState('')
+  const todos = itens
+  const filtrados = busca.trim() ? todos.filter((i) => casaBusca(`${i.nome} ${i.sub ?? ''}`, busca)) : todos
+  itens = filtrados
   const foto = (i: ItemVisao) =>
     i.foto ? <img className="mini-foto" src={i.foto} alt="" loading="lazy" /> : <span className="mini-foto mini-foto-vazia" aria-hidden="true" />
 
+  const caixa = todos.length > 5 && (
+    <div className="busca-admin">
+      <Search size={16} aria-hidden="true" />
+      <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar pelo nome (ex.: cartão 4x1)" aria-label="Pesquisar pelo nome" />
+      {busca.trim() && <small>{filtrados.length} de {todos.length}</small>}
+    </div>
+  )
+  const vazio = busca.trim() && filtrados.length === 0 && <p className="vazio">Nenhum item com “{busca.trim()}”.</p>
+
   if (visao === 'lista') {
     return (
+      <>
+      {caixa}
+      {vazio}
       <ul className="lista-admin">
         {itens.map((i) => (
           <li key={i.id} className="admin-item">
@@ -86,15 +104,18 @@ export default function ListaOuBlocos({
           </li>
         ))}
       </ul>
+      </>
     )
   }
 
   return (
     <>
+      {caixa}
+      {vazio}
       <div className="admin-blocos">
         {itens.map((i) => (
           <div key={i.id} className={`bloco-item${aberto === i.id ? ' ativo' : ''}`}>
-            <button type="button" className="bloco-botao" onClick={() => onAbrir(aberto === i.id ? null : i.id)} aria-expanded={aberto === i.id}>
+            <button type="button" className="bloco-botao" title={i.nome} onClick={() => onAbrir(aberto === i.id ? null : i.id)} aria-expanded={aberto === i.id}>
               {foto(i)}
               <strong>{i.nome}</strong>
               {i.sub && <small>{i.sub}</small>}
